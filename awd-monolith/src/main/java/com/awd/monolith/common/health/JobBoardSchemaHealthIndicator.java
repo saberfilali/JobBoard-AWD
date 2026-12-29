@@ -16,12 +16,15 @@ import java.util.stream.Collectors;
 @Component
 public class JobBoardSchemaHealthIndicator implements HealthIndicator {
 
-    private static final Set<String> REQUIRED_TABLES =
+    private final Set<String> REQUIRED_TABLES;
+    private static final Set<String> ALL =
             Set.of("address", "application", "candidate", "category", "job");
 
     private final DataSource dataSource;
 
-    public JobBoardSchemaHealthIndicator(DataSource dataSource) {
+    public JobBoardSchemaHealthIndicator(DataSource dataSource, org.springframework.core.env.Environment env) {
+        REQUIRED_TABLES = env.matchesProfiles("job") ? Set.of("job", "category")
+                : env.matchesProfiles("candidat") ? Set.of("candidate", "application", "address") : ALL;
         this.dataSource = dataSource;
     }
 

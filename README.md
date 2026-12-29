@@ -15,7 +15,7 @@ docker compose ps
 node verify.mjs
 ~~~
 
-Attendre que les instances soient UP dans [Eureka](http://localhost:18761). Les services partagent les ports entre chapitres. Exécuter **docker compose down** avant de changer de branche. Les données de démonstration MySQL persistent dans le volume du projet.
+Attendre que les instances soient UP dans [Eureka](http://localhost:18761). Les services partagent les ports entre chapitres. Exécuter **docker compose down** avant de changer de branche. Les données de démonstration MySQL persistent dans deux volumes distincts.
 
 ## Registre et observabilité
 
@@ -28,7 +28,18 @@ Attendre que les instances soient UP dans [Eureka](http://localhost:18761). Les 
 
 Les services Express et FastAPI exposent /health et /info. Examiner les liens dans **GET /eureka/apps/NOTIFICATION** et **GET /eureka/apps/MEETING** avec Accept: application/json. Les noms internes Docker sont résolus dans le réseau Compose. Depuis le PC utiliser localhost et le port publié. Les services Java exposent aussi /actuator/metrics et /actuator/loggers avec authentification.
 
-Le profil Spring candidat héberge les candidats, adresses et candidatures. Le profil job expose les offres et catégories. Chaque processus a son port, ses routes et son identifiant Eureka. Ils conservent le même JAR et la base MySQL commune pour les contraintes entre candidatures et offres. Cette étape de migration ne réalise pas encore l’isolation des données du Prosit 2.
+Le profil Spring candidat héberge les candidats, adresses et candidatures. Le profil job expose les offres et catégories. Chaque processus a son port, ses routes et son identifiant Eureka. Deux conteneurs utilisent le même JAR avec des profils différents. Chacun dispose de son propre serveur MySQL, de ses identifiants et de son volume. Aucune connexion SQL entre les deux domaines.
+
+| Service | Serveur MySQL | Schéma | Tables |
+|---|---|---|---|
+| Candidat | mysql-candidat | candidat_db | address, candidate, application |
+| Job | mysql-job | job_db | category, job |
+
+Candidat conserve job_id et interroge Job par HTTP pour connaître les détails et la disponibilité. Job interroge Candidat avant de supprimer une offre. Un service indisponible bloque l’écriture. Ces vérifications ne constituent pas une transaction distribuée entre des opérations concurrentes.
+
+**Données** — Les scripts [candidat.sql](awd-monolith/database/candidat.sql) et [job.sql](awd-monolith/database/job.sql) initialisent les nouveaux volumes de démonstration. L’ancien volume mysql_data n’est ni importé ni supprimé. Garder les valeurs de CANDIDAT_DB_PASSWORD et JOB_DB_PASSWORD stables après initialisation. Les valeurs par défaut sont réservées aux essais locaux.
+
+**Test fonctionnel** — Sur des données de démonstration neuves, exécuter **node cross.mjs** dans la même session après le contrôle HTTP. Le script teste les erreurs 404 et 409, crée une offre et une candidature, vérifie la fermeture et la protection contre la suppression, puis retire ces deux enregistrements.
 
 ## Routage et répartition
 
@@ -56,16 +67,17 @@ Dans Postman sélectionner OAuth 2.0, Client Credentials, authentification Basic
 
 ## Docker Hub et KillerCoda
 
-Définir DOCKERHUB_USER avec le compte autorisé. Se connecter avec docker login, lancer docker compose build puis docker compose push eureka-server candidat meeting notification api-gateway. Le même artefact Spring sert aux deux profils. Sur la machine de test, récupérer le dépôt pour conserver les fichiers SQL et JSON montés, définir les mêmes variables de namespace et de nouveaux secrets, puis utiliser :
+Le manifeste [compose.cloud.yml](compose.cloud.yml) utilise les images du compte **saberfilali** étiquetées **0.8-split1**. Le fichier compose.cloud.yml ne contient aucune étape de compilation. Les deux services Java utilisent la même image jobboard-awd-monolith avec deux profils Spring.
 
-~~~sh
-docker compose -f compose.cloud.yml pull
-docker compose -f compose.cloud.yml up -d
-docker compose -f compose.cloud.yml ps
-node verify.mjs
+Dans une session Ubuntu avec Docker Compose v2, Git et OpenSSL :
+
+~~~bash
+git clone --single-branch -b chapter-08 https://github.com/saberfilali/JobBoard-AWD.git jobboard-lab
+cd jobboard-lab
+bash killercoda.sh
 ~~~
 
-Le fichier cloud référence les images sans compilation. Garder les ports locaux et utiliser un tunnel privé. Vérifier le registre sur 18761 et la Gateway sur 9999. Cette procédure nécessite des images déjà publiées.
+Le script crée un fichier de secrets local exclu de Git, démarre les services, contrôle les tables et teste les routes. Garder le même dossier pour la suite de la session. Utiliser **bash killercoda.sh stop** pour arrêter les conteneurs. Les services sont liés à la boucle locale. Aucune console d’administration n’est publiée sur Internet.
 
 ### Contrôle automatisé RabbitMQ
 

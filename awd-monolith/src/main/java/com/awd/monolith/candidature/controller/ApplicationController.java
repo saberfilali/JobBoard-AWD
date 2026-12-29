@@ -24,9 +24,19 @@ import java.util.List;
 @Tag(name = "Candidatures", description = "Applications of candidates to jobs")
 public class ApplicationController {
 
+    private final com.awd.monolith.candidature.repository.ApplicationRepository references;
+
+    @io.swagger.v3.oas.annotations.Hidden
+    @GetMapping("/internal/jobs/{id}/referenced")
+    public boolean referenced(@PathVariable Long id) {
+        return references.existsByJobId(id);
+    }
+
     private final ApplicationService applicationService;
 
-    public ApplicationController(ApplicationService applicationService) {
+    public ApplicationController(ApplicationService applicationService,
+            com.awd.monolith.candidature.repository.ApplicationRepository references) {
+        this.references = references;
         this.applicationService = applicationService;
     }
 
