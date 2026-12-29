@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
+@org.springframework.context.annotation.Profile("!job")
 @Component
 public class JobMessageListener {
 

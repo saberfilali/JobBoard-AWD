@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.loadbalancer.annotation.LoadBalancerClient;
 
 @SpringBootApplication
-@LoadBalancerClient(name = "awd-monolith", configuration = MonolithRandomLoadBalancerConfiguration.class)
+@LoadBalancerClient(name = "candidat", configuration = MonolithRandomLoadBalancerConfiguration.class)
 public class ApiGatewayApplication {
 
     public static void main(String[] args) {

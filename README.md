@@ -1,0 +1,68 @@
+# JobBoard · chapitre 6
+
+Saber Filali · [Ateliers](https://github.com/saberfilali/JobBoard-AWD)
+
+## Exécution locale
+
+Docker Compose v2 et Node 22 ou plus récent. Depuis la racine, dans PowerShell, avec un projet Compose distinct par chapitre :
+
+~~~powershell
+$env:COMPOSE_PROJECT_NAME="jobboard06"
+docker compose up -d --build
+docker compose ps
+node verify.mjs
+~~~
+
+Attendre que les instances soient UP dans [Eureka](http://localhost:18761). Les services partagent les ports entre chapitres. Exécuter **docker compose down** avant de changer de branche. Les données de démonstration MySQL persistent dans le volume du projet.
+
+## Registre et observabilité
+
+| Service | Port local | Contrôle |
+|---|---:|---|
+| CANDIDAT | 28081 | /actuator/health et /actuator/info |
+| JOB | 28082 | /actuator/health et /actuator/info |
+| MEETING | 28083 et 8093 | /api/meetings/hello |
+| NOTIFICATION | 8084 | /api/notifications/hello |
+
+Les services Express et FastAPI exposent /health et /info. Examiner les liens dans **GET /eureka/apps/NOTIFICATION** et **GET /eureka/apps/MEETING** avec Accept: application/json. Les noms internes Docker sont résolus dans le réseau Compose. Depuis le PC utiliser localhost et le port publié. Les services Java exposent aussi /actuator/metrics et /actuator/loggers.
+
+Le profil Spring candidat héberge les candidats, adresses et candidatures. Le profil job expose les offres et catégories. Chaque processus a son port, ses routes et son identifiant Eureka. Ils conservent le même JAR et la base MySQL commune pour les contraintes entre candidatures et offres. Cette étape de migration ne réalise pas encore l’isolation des données du Prosit 2.
+
+## Routage et répartition
+
+[Swagger unifié](http://localhost:9999/swagger-ui.html) · [Collection Postman](api-gateway/postman/JobBoard-API-Gateway.postman_collection.json)
+
+En mode dynamique, /candidat et /candidature ciblent lb://candidat, /jobs cible lb://job. Pour les services Java hors Docker, le profil static utilise les ports 8081 et 8082. Pour tester la répartition, démarrer **docker compose --profile balance up -d candidat2** après la construction du premier service.
+
+Spring Cloud LoadBalancer utilise Round Robin par défaut, soit une rotation entre les instances disponibles. Random sélectionne une instance indépendamment à chaque appel, donc des répétitions sont possibles. Seul le client candidat utilise Random. Comparer les requêtes répétées vers /candidat aux journaux SQL de **docker compose logs candidat candidat2**. La pondération et la préférence de zone sont deux autres stratégies.
+
+## File jobQueue
+
+Ouvrir [RabbitMQ](http://localhost:25674) avec awd et la valeur RABBITMQ_PASSWORD (localdev par défaut, développement local uniquement). Arrêter candidat2 si actif. Après une première vérification, arrêter candidat, créer une offre via POST /jobs avec le corps suivant, puis vérifier le compteur Ready avant de relancer candidat.
+
+~~~json
+{"name":"TP RabbitMQ","available":true,"date":"2026-01-01","categoryId":1}
+~~~
+
+Relancer **docker compose start candidat** et chercher « TP RabbitMQ » dans les journaux du consommateur. La file durable est déclarée dans les deux processus. Seul candidat consomme.
+
+### Contrôle automatisé RabbitMQ
+
+Sur une base de test, après démarrage complet et sans deuxième instance candidat, exécuter dans la même session :
+
+~~~powershell
+docker compose stop candidat
+node queue.mjs
+docker compose start candidat
+# Attendre le retour du consommateur
+node queue.mjs --drained
+docker compose logs candidat | Select-String "TP RabbitMQ"
+~~~
+
+Le script contacte Job directement pendant la coupure pour isoler le test du courtier. Il ajoute une offre de démonstration.
+
+## Vérification sur la pile intégrée du chapitre 8
+
+Ces observations proviennent de la pile intégrée, avec les JAR Maven montés dans un environnement Java 17 et un stockage temporaire pour RabbitMQ. Les tests Maven de chaque branche sont exécutés séparément.
+
+Avec zéro consommateur, le compteur Ready est passé de 0 à 1 après création. Le démarrage de la deuxième instance Candidat a ramené Ready à 0. Son journal contient « Notification reçue par le module Candidat : Nouvelle offre disponible : TP RabbitMQ ».
