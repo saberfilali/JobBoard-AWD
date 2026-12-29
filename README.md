@@ -15,3 +15,9 @@ Saber Filali · Prosit 2
 | Passerelle unique | Dépendance à une instance | Retirer une instance et vérifier les nouvelles requêtes après convergence Eureka |
 
 Cette branche conserve le monolithe comme référence. Les critères décrivent la cible de conception, sans prétendre que la migration est terminée.
+
+## Démonstration Docker
+
+Depuis la racine, lancer **docker compose up -d --build --wait** puis ouvrir [Swagger](http://localhost:18080/swagger-ui/index.html). Base MySQL de démonstration dans un volume anonyme. Pour arrêter, utiliser **docker compose down**. Les chapitres 2 et 3 conservent le monolithe étudié en cours.
+
+Contrôle Docker sur une base neuve — GET /api/jobs a renvoyé les cinq offres de démonstration.

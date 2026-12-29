@@ -1,0 +1,52 @@
+{
+  "services": {
+    "mysql": {
+      "image": "mysql:8.4",
+      "environment": {
+        "MYSQL_DATABASE": "awd_db",
+        "MYSQL_RANDOM_ROOT_PASSWORD": "yes",
+        "MYSQL_USER": "awd",
+        "MYSQL_PASSWORD": "${MYSQL_PASSWORD:-localdev}"
+      },
+      "volumes": [
+        "./awd-monolith/database/awd_db.sql:/docker-entrypoint-initdb.d/init.sql:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "mysql -h127.0.0.1 -uawd -p\"$${MYSQL_PASSWORD}\" awd_db -e \"SELECT 1 FROM job\""
+        ],
+        "interval": "5s",
+        "retries": 50
+      }
+    },
+    "awd-monolith": {
+      "build": "./awd-monolith",
+      "image": "${DOCKERHUB_USER:-saberfilali}/jobboard-awd-monolith:chapter-03-v1",
+      "ports": [
+        "127.0.0.1:18080:8080"
+      ],
+      "environment": {
+        "JAVA_TOOL_OPTIONS": "-Xmx260m -XX:ActiveProcessorCount=2",
+        "SPRING_DATASOURCE_URL": "jdbc:mysql://mysql:3306/awd_db?useSSL=false&allowPublicKeyRetrieval=true",
+        "SPRING_DATASOURCE_USERNAME": "awd",
+        "SPRING_DATASOURCE_PASSWORD": "${MYSQL_PASSWORD:-localdev}",
+        "EUREKA_CLIENT_ENABLED": "false",
+        "EUREKA_CLIENT_SERVICEURL_DEFAULTZONE": "http://eureka-server:8761/eureka/"
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:8080/actuator/health >/dev/null"
+        ],
+        "interval": "8s",
+        "retries": 50
+      },
+      "depends_on": {
+        "mysql": {
+          "condition": "service_healthy"
+        }
+      }
+    }
+  }
+}
