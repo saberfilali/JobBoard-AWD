@@ -18,6 +18,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.util.List;
 
+@org.springframework.context.annotation.Profile("!job")
 @RestController
 @RequestMapping("/api/addresses")
 @Tag(name = "Addresses", description = "Manage addresses")
