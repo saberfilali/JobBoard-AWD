@@ -35,3 +35,9 @@ Le backend est inchangé. Sur une base jetable initialisée depuis le SQL fourni
 **Q12** — Masquer SQL et les traces internes limite la divulgation de données et évite de coupler les clients à l’implémentation.
 
 **Q13** — Swagger fournit les champs requis, les contraintes du schéma et les réponses documentées pour chaque opération.
+
+## Démonstration Docker
+
+Depuis la racine, lancer **docker compose up -d --build --wait** puis ouvrir [Swagger](http://localhost:18080/swagger-ui/index.html). Base MySQL de démonstration dans un volume anonyme. Pour arrêter, utiliser **docker compose down**. Les chapitres 2 et 3 conservent le monolithe étudié en cours.
+
+Contrôle Docker sur une base neuve — GET /api/jobs a renvoyé les cinq offres de démonstration. Les dix-sept codes HTTP du scénario workshop.mjs correspondent aux résultats attendus.
