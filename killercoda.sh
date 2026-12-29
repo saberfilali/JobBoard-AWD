@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+# Git checkout may use umask 077 in the Ubuntu playground.
+# Only these public seed files must be readable by the container users.
+chmod 644 awd-monolith/database/candidat.sql awd-monolith/database/job.sql keycloak/realm-export.json
 umask 077
 if [[ ! -f .env.killercoda ]]; then
   for key in GATEWAY_CLIENT_SECRET KC_ADMIN_PASSWORD JOB_DB_PASSWORD CANDIDAT_DB_PASSWORD RABBITMQ_PASSWORD; do

@@ -2,12 +2,12 @@ api-gateway running healthy
 candidat running healthy
 eureka-server running healthy
 job running healthy
-keycloak running 
-meeting running 
-meeting2 running 
+keycloak running
+meeting running
+meeting2 running
 mysql-candidat running healthy
 mysql-job running healthy
-notification running 
+notification running
 rabbitmq running healthy
 candidat tables address application candidate
 job tables category job
