@@ -8,7 +8,7 @@
   "variable": [
     {
       "key": "gatewayUrl",
-      "value": "http://localhost:8085",
+      "value": "http://localhost:9999",
       "type": "string"
     }
   ],
@@ -100,5 +100,15 @@
         }
       ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

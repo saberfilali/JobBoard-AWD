@@ -1,0 +1,34 @@
+18761 /eureka/apps 200
+CANDIDAT [ 8081, 8091 ]
+JOB [ 8082 ]
+MEETING [ 8083, 8093 ]
+NOTIFICATION [ 8084 ]
+28083 /health 200
+28083 /info 200
+28083 /api/meetings/hello 200
+8093 /health 200
+8093 /info 200
+8093 /api/meetings/hello 200
+8084 /health 200
+8084 /info 200
+8084 /api/notifications/hello 200
+28081 /actuator/health 200
+28081 /actuator/info 200
+28082 /actuator/health 200
+28082 /actuator/info 200
+9999 /candidat 401
+8089 /realms/JobBoardKeycloack/protocol/openid-connect/token 200
+9999 /candidat 403
+9999 /candidat 200
+9999 /jobs 200
+9999 /candidature 200
+9999 /docs/candidat 200
+9999 /docs/job 200
+9999 /docs/candidature 200
+9999 /api/meetings/hello 200
+9999 /api/notifications/hello 200
+28081 /api/jobs 404
+28082 /api/candidates 404
+28081 /actuator/metrics 200
+28082 /actuator/metrics/http.server.requests 200
+28081 /actuator/loggers 200

@@ -8,9 +8,9 @@
       "name": "JobBoard Gateway",
       "enabled": true,
       "protocol": "openid-connect",
-      "publicClient": true,
+      "publicClient": false,
       "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
       "redirectUris": [
         "http://localhost:9999/*",
@@ -33,7 +33,10 @@
         "phone",
         "offline_access",
         "microprofile-jwt"
-      ]
+      ],
+      "serviceAccountsEnabled": true,
+      "secret": "${GATEWAY_CLIENT_SECRET}",
+      "clientAuthenticatorType": "client-secret"
     }
   ],
   "roles": {
@@ -49,5 +52,17 @@
         }
       ]
     }
-  }
+  },
+  "users": [
+    {
+      "username": "service-account-gateway",
+      "enabled": true,
+      "serviceAccountClientId": "gateway",
+      "clientRoles": {
+        "gateway": [
+          "user"
+        ]
+      }
+    }
+  ]
 }

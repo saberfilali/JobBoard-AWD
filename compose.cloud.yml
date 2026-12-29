@@ -1,0 +1,302 @@
+{
+  "services": {
+    "eureka-server": {
+      "image": "${DOCKERHUB_USER:-saberfilali}/jobboard-eureka-server:0.8",
+      "environment": {
+        "JAVA_TOOL_OPTIONS": "-Xms32m -Xmx212m -XX:ActiveProcessorCount=2"
+      },
+      "ports": [
+        "127.0.0.1:${EUREKA_PORT:-18761}:8761"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:8761/ >/dev/null"
+        ],
+        "interval": "10s",
+        "timeout": "6s",
+        "retries": 20,
+        "start_period": "480s"
+      }
+    },
+    "mysql": {
+      "image": "mysql:8.4",
+      "environment": {
+        "MYSQL_DATABASE": "awd_db",
+        "MYSQL_USER": "awd",
+        "MYSQL_PASSWORD": "${MYSQL_PASSWORD:-localdev}",
+        "MYSQL_RANDOM_ROOT_PASSWORD": "yes"
+      },
+      "volumes": [
+        "mysql_data:/var/lib/mysql",
+        "./awd-monolith/database/awd_db.sql:/docker-entrypoint-initdb.d/init.sql:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "mysql -h127.0.0.1 -uawd -p\"$${MYSQL_PASSWORD}\" awd_db -e \"SHOW TABLES\""
+        ],
+        "interval": "10s",
+        "timeout": "6s",
+        "retries": 20,
+        "start_period": "480s"
+      }
+    },
+    "rabbitmq": {
+      "image": "rabbitmq:4-management",
+      "environment": {
+        "RABBITMQ_DEFAULT_USER": "awd",
+        "RABBITMQ_DEFAULT_PASS": "${RABBITMQ_PASSWORD:-localdev}"
+      },
+      "ports": [
+        "127.0.0.1:25674:15672"
+      ],
+      "volumes": [
+        "rabbit_data:/var/lib/rabbitmq"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "rabbitmq-diagnostics -q ping"
+        ],
+        "interval": "10s",
+        "timeout": "6s",
+        "retries": 20,
+        "start_period": "480s"
+      },
+      "user": "rabbitmq",
+      "hostname": "jobboard-rabbit"
+    },
+    "keycloak": {
+      "image": "quay.io/keycloak/keycloak:26.3",
+      "command": [
+        "start-dev",
+        "--import-realm"
+      ],
+      "ports": [
+        "127.0.0.1:8089:8080"
+      ],
+      "environment": {
+        "KC_BOOTSTRAP_ADMIN_USERNAME": "admin",
+        "KC_BOOTSTRAP_ADMIN_PASSWORD": "${KC_ADMIN_PASSWORD:?Set KC_ADMIN_PASSWORD}",
+        "GATEWAY_CLIENT_SECRET": "${GATEWAY_CLIENT_SECRET:?Set GATEWAY_CLIENT_SECRET}",
+        "KC_HOSTNAME": "http://localhost:8089",
+        "JAVA_OPTS_APPEND": "-Xms64m -Xmx384m -XX:ActiveProcessorCount=2"
+      },
+      "volumes": [
+        "./keycloak/realm-export.json:/opt/keycloak/data/import/JobBoardKeycloack-realm.json:ro"
+      ]
+    },
+    "meeting": {
+      "image": "${DOCKERHUB_USER:-saberfilali}/jobboard-meeting:0.8",
+      "ports": [
+        "127.0.0.1:28083:8083"
+      ],
+      "environment": {
+        "PORT": "8083",
+        "INSTANCE_HOST": "meeting",
+        "EUREKA_URL": "http://eureka-server:8761/eureka/"
+      },
+      "depends_on": {
+        "eureka-server": {
+          "condition": "service_healthy"
+        }
+      }
+    },
+    "meeting2": {
+      "image": "${DOCKERHUB_USER:-saberfilali}/jobboard-meeting:0.8",
+      "ports": [
+        "127.0.0.1:8093:8093"
+      ],
+      "environment": {
+        "PORT": "8093",
+        "INSTANCE_HOST": "meeting2",
+        "EUREKA_URL": "http://eureka-server:8761/eureka/"
+      },
+      "depends_on": {
+        "eureka-server": {
+          "condition": "service_healthy"
+        }
+      }
+    },
+    "notification": {
+      "image": "${DOCKERHUB_USER:-saberfilali}/jobboard-notification:0.8",
+      "ports": [
+        "127.0.0.1:8084:8084"
+      ],
+      "environment": {
+        "PORT": "8084",
+        "INSTANCE_HOST": "notification",
+        "EUREKA_URL": "http://eureka-server:8761/eureka/"
+      },
+      "depends_on": {
+        "eureka-server": {
+          "condition": "service_healthy"
+        }
+      }
+    },
+    "candidat": {
+      "image": "${DOCKERHUB_USER:-saberfilali}/jobboard-awd-monolith:0.8",
+      "ports": [
+        "127.0.0.1:28081:8081"
+      ],
+      "environment": {
+        "EUREKA_CLIENT_SERVICEURL_DEFAULTZONE": "http://eureka-server:8761/eureka/",
+        "JAVA_TOOL_OPTIONS": "-Xms32m -Xmx212m -XX:ActiveProcessorCount=2",
+        "SPRING_DATASOURCE_URL": "jdbc:mysql://mysql:3306/awd_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
+        "SPRING_DATASOURCE_USERNAME": "awd",
+        "SPRING_DATASOURCE_PASSWORD": "${MYSQL_PASSWORD:-localdev}",
+        "SPRING_RABBITMQ_HOST": "rabbitmq",
+        "SPRING_RABBITMQ_USERNAME": "awd",
+        "SPRING_RABBITMQ_PASSWORD": "${RABBITMQ_PASSWORD:-localdev}",
+        "KEYCLOAK_ISSUER_URI": "http://localhost:8089/realms/JobBoardKeycloack",
+        "KEYCLOAK_JWK_SET_URI": "http://keycloak:8080/realms/JobBoardKeycloack/protocol/openid-connect/certs",
+        "SPRING_PROFILES_ACTIVE": "candidat",
+        "SERVER_PORT": "8081",
+        "AWD_API_SERVER_URL": "http://localhost:28081"
+      },
+      "depends_on": {
+        "mysql": {
+          "condition": "service_healthy"
+        },
+        "eureka-server": {
+          "condition": "service_healthy"
+        },
+        "rabbitmq": {
+          "condition": "service_healthy"
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:8081/actuator/health >/dev/null"
+        ],
+        "interval": "10s",
+        "timeout": "6s",
+        "retries": 20,
+        "start_period": "480s"
+      }
+    },
+    "job": {
+      "image": "${DOCKERHUB_USER:-saberfilali}/jobboard-awd-monolith:0.8",
+      "ports": [
+        "127.0.0.1:28082:8082"
+      ],
+      "environment": {
+        "EUREKA_CLIENT_SERVICEURL_DEFAULTZONE": "http://eureka-server:8761/eureka/",
+        "JAVA_TOOL_OPTIONS": "-Xms32m -Xmx212m -XX:ActiveProcessorCount=2",
+        "SPRING_DATASOURCE_URL": "jdbc:mysql://mysql:3306/awd_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
+        "SPRING_DATASOURCE_USERNAME": "awd",
+        "SPRING_DATASOURCE_PASSWORD": "${MYSQL_PASSWORD:-localdev}",
+        "SPRING_RABBITMQ_HOST": "rabbitmq",
+        "SPRING_RABBITMQ_USERNAME": "awd",
+        "SPRING_RABBITMQ_PASSWORD": "${RABBITMQ_PASSWORD:-localdev}",
+        "KEYCLOAK_ISSUER_URI": "http://localhost:8089/realms/JobBoardKeycloack",
+        "KEYCLOAK_JWK_SET_URI": "http://keycloak:8080/realms/JobBoardKeycloack/protocol/openid-connect/certs",
+        "SPRING_PROFILES_ACTIVE": "job",
+        "SERVER_PORT": "8082",
+        "AWD_API_SERVER_URL": "http://localhost:28082"
+      },
+      "depends_on": {
+        "mysql": {
+          "condition": "service_healthy"
+        },
+        "eureka-server": {
+          "condition": "service_healthy"
+        },
+        "rabbitmq": {
+          "condition": "service_healthy"
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:8082/actuator/health >/dev/null"
+        ],
+        "interval": "10s",
+        "timeout": "6s",
+        "retries": 20,
+        "start_period": "480s"
+      }
+    },
+    "candidat2": {
+      "image": "${DOCKERHUB_USER:-saberfilali}/jobboard-awd-monolith:0.8",
+      "ports": [
+        "127.0.0.1:8091:8091"
+      ],
+      "environment": {
+        "EUREKA_CLIENT_SERVICEURL_DEFAULTZONE": "http://eureka-server:8761/eureka/",
+        "JAVA_TOOL_OPTIONS": "-Xms32m -Xmx212m -XX:ActiveProcessorCount=2",
+        "SPRING_DATASOURCE_URL": "jdbc:mysql://mysql:3306/awd_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
+        "SPRING_DATASOURCE_USERNAME": "awd",
+        "SPRING_DATASOURCE_PASSWORD": "${MYSQL_PASSWORD:-localdev}",
+        "SPRING_RABBITMQ_HOST": "rabbitmq",
+        "SPRING_RABBITMQ_USERNAME": "awd",
+        "SPRING_RABBITMQ_PASSWORD": "${RABBITMQ_PASSWORD:-localdev}",
+        "KEYCLOAK_ISSUER_URI": "http://localhost:8089/realms/JobBoardKeycloack",
+        "KEYCLOAK_JWK_SET_URI": "http://keycloak:8080/realms/JobBoardKeycloack/protocol/openid-connect/certs",
+        "SPRING_PROFILES_ACTIVE": "candidat",
+        "SERVER_PORT": "8091",
+        "AWD_API_SERVER_URL": "http://localhost:8091"
+      },
+      "depends_on": {
+        "mysql": {
+          "condition": "service_healthy"
+        },
+        "eureka-server": {
+          "condition": "service_healthy"
+        },
+        "rabbitmq": {
+          "condition": "service_healthy"
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:8091/actuator/health >/dev/null"
+        ],
+        "interval": "10s",
+        "timeout": "6s",
+        "retries": 20,
+        "start_period": "480s"
+      },
+      "profiles": [
+        "balance"
+      ]
+    },
+    "api-gateway": {
+      "image": "${DOCKERHUB_USER:-saberfilali}/jobboard-api-gateway:0.8",
+      "ports": [
+        "127.0.0.1:9999:8085"
+      ],
+      "environment": {
+        "EUREKA_CLIENT_SERVICEURL_DEFAULTZONE": "http://eureka-server:8761/eureka/",
+        "JAVA_TOOL_OPTIONS": "-Xms32m -Xmx212m -XX:ActiveProcessorCount=2",
+        "KEYCLOAK_ISSUER_URI": "http://localhost:8089/realms/JobBoardKeycloack",
+        "KEYCLOAK_JWK_SET_URI": "http://keycloak:8080/realms/JobBoardKeycloack/protocol/openid-connect/certs"
+      },
+      "depends_on": {
+        "candidat": {
+          "condition": "service_healthy"
+        },
+        "job": {
+          "condition": "service_healthy"
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:8085/actuator/health >/dev/null"
+        ],
+        "interval": "10s",
+        "timeout": "6s",
+        "retries": 20,
+        "start_period": "480s"
+      }
+    }
+  },
+  "volumes": {
+    "mysql_data": {},
+    "rabbit_data": {}
+  }
+}

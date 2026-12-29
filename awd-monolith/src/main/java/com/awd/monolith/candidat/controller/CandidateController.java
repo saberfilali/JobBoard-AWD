@@ -19,6 +19,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.util.List;
 
+@org.springframework.context.annotation.Profile("!job")
 @RestController
 @RequestMapping("/api/candidates")
 @Tag(name = "Candidates", description = "Manage candidates and link them to an address")
