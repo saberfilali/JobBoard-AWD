@@ -74,6 +74,7 @@ Dans une session Ubuntu avec Docker Compose v2, Git et OpenSSL :
 ~~~bash
 git clone --single-branch -b chapter-08 https://github.com/saberfilali/JobBoard-AWD.git jobboard-lab
 cd jobboard-lab
+docker compose version || (apt-get update && apt-get install -y docker-compose-v2)
 bash killercoda.sh
 ~~~
 

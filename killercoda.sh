@@ -10,10 +10,15 @@ if [[ ! -f .env.killercoda ]]; then
     printf '%s=%s\n' "$key" "$(openssl rand -hex 24)"
   done > .env.killercoda
 fi
-dc() { docker compose --env-file .env.killercoda -p jobboardlab -f compose.cloud.yml "$@"; }
+files=(-f compose.cloud.yml)
+if (( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) < 2600000 )); then
+  files+=(-f compose.small.yml)
+fi
+dc() { docker compose --env-file .env.killercoda -p jobboardlab "${files[@]}" "$@"; }
 if [[ ${1:-} == stop ]]; then dc down; exit; fi
 dc config --quiet
 dc pull
+docker pull node:22-alpine
 dc up -d --no-build --wait --wait-timeout 720
 dc ps
 for domain in candidat job; do
