@@ -1,0 +1,60 @@
+api-gateway running healthy
+candidat running healthy
+eureka-server running healthy
+job running healthy
+keycloak running
+meeting running
+meeting2 running
+mysql-candidat running healthy
+mysql-job running healthy
+notification running
+rabbitmq running healthy
+candidat tables address application candidate
+job tables category job
+candidat-1  | 2026-12-29T23:27:54.995Z  INFO 1 --- [candidat] [ntContainer#0-1] c.a.m.c.messaging.JobMessageListener     : Notification reçue par le module Candidat : Nouvelle offre disponible : Interservice
+28761 /eureka/apps 200
+CANDIDAT [ 8081 ]
+JOB [ 8082 ]
+MEETING [ 8083, 8093 ]
+NOTIFICATION [ 8084 ]
+28083 /health 200
+28083 /info 200
+28083 /api/meetings/hello 200
+8093 /health 200
+8093 /info 200
+8093 /api/meetings/hello 200
+8084 /health 200
+8084 /info 200
+8084 /api/notifications/hello 200
+28081 /actuator/health 200
+28081 /actuator/info 200
+28082 /actuator/health 200
+28082 /actuator/info 200
+9999 /candidat 401
+8089 /realms/JobBoardKeycloack/protocol/openid-connect/token 200
+9999 /candidat 403
+9999 /candidat 200
+9999 /jobs 200
+9999 /candidature 200
+9999 /docs/candidat 200
+9999 /docs/job 200
+9999 /docs/candidature 200
+9999 /api/meetings/hello 200
+9999 /api/notifications/hello 200
+28081 /api/jobs 404
+28082 /api/candidates 404
+28081 /actuator/metrics 200
+28082 /actuator/metrics/http.server.requests 200
+28081 /actuator/loggers 200
+28081 GET applications 200
+28081 POST applications 409
+28081 POST applications 404
+28082 POST jobs 201
+28081 POST applications 201
+28081 POST applications 409
+28082 DELETE jobs/6 409
+28082 PATCH jobs/6/availability?available=false 200
+28081 GET applications/6 200
+28081 DELETE applications/6 204
+28082 DELETE jobs/6 204
+PASS

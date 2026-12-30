@@ -11,14 +11,12 @@ import java.util.List;
 @Repository
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
 
-    /** Optional filters: a null parameter means "no filter". Candidate and job are fetched in the same query. */
+    /** Optional filters: a null parameter means "no filter". */
     @Query("""
             select a from Application a
             join fetch a.candidate c
-            join fetch a.job j
-            join fetch j.category
             where (:candidateId is null or c.id = :candidateId)
-              and (:jobId is null or j.id = :jobId)
+              and (:jobId is null or a.jobId = :jobId)
             order by a.applicationDate desc, a.id desc
             """)
     List<Application> search(@Param("candidateId") Long candidateId, @Param("jobId") Long jobId);

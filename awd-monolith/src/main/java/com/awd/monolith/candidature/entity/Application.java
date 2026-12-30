@@ -1,17 +1,12 @@
 package com.awd.monolith.candidature.entity;
 
 import com.awd.monolith.candidat.entity.Candidate;
-import com.awd.monolith.job.entity.Job;
+
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
 
-/**
- * A candidature (application): links one candidate to one job.
- * <p>
- * Monolith: real foreign keys to the candidate and job tables (JPA @ManyToOne).
- * Microservices: these become plain ids (candidateId, jobId) and the data is fetched over REST.
- */
+/** The Job service owns the referenced offer. Only its id is stored here. */
 @Entity
 @Table(name = "application",
         uniqueConstraints = @UniqueConstraint(name = "uk_application_candidate_job", columnNames = {"candidate_id", "job_id"}))
@@ -31,9 +26,8 @@ public class Application {
     @JoinColumn(name = "candidate_id", nullable = false)
     private Candidate candidate;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "job_id", nullable = false)
-    private Job job;
+    @Column(name = "job_id", nullable = false)
+    private Long jobId;
 
     public Application() {
     }
@@ -50,6 +44,6 @@ public class Application {
     public Candidate getCandidate() { return candidate; }
     public void setCandidate(Candidate candidate) { this.candidate = candidate; }
 
-    public Job getJob() { return job; }
-    public void setJob(Job job) { this.job = job; }
+    public Long getJobId() { return jobId; }
+    public void setJobId(Long jobId) { this.jobId = jobId; }
 }
