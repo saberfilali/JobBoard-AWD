@@ -101,6 +101,19 @@ Le script contacte Job directement pendant la coupure pour isoler le test du cou
 
 ## Vérification sur la pile intégrée du chapitre 8
 
-Ces observations proviennent de la pile intégrée, avec les JAR Maven montés dans un environnement Java 17 et un stockage temporaire pour RabbitMQ. Les tests Maven de chaque branche sont exécutés séparément.
+### Déploiement sur KillerCoda
+
+Sur Ubuntu 24.04, les onze conteneurs ont démarré avec les images Docker Hub du chapitre 8. Le script [verify.mjs](verify.mjs) a terminé avec le message **JobBoard OK**. La session est temporaire. Sur cette VM de 1,9 Gio de RAM, le réglage de mémoire d’échange ci-dessus a permis de démarrer les services sans plafonds individuels.
+
+| Capture | Résultat observé |
+| --- | --- |
+| [Clonage](preuves/killercoda-clone.png) | Branche chapter-08, révision 8568c6e. Le test a désactivé les plafonds mémoire et utilisé le projet jobboarddemo. La révision 0c33115 intègre ces ajustements dans le script et la procédure. |
+| [Docker](preuves/killercoda-docker.png) | Onze conteneurs actifs, dont deux instances Meeting et deux serveurs MySQL. |
+| [MySQL et Eureka](preuves/killercoda-mysql.png) | Trois tables dans candidat_db et deux dans job_db. Les six instances enregistrées sont UP. |
+| [HTTP et Keycloak](preuves/killercoda-http.png) | La Gateway refuse la requête anonyme (401) et l’écriture interdite (403). Les lectures autorisées répondent 200. Les routes de l’autre domaine répondent 404 sur chaque service. |
+
+### Relevé local antérieur
+
+Le relevé ci-dessous utilise les JAR Maven montés dans un environnement Java 17 et un stockage temporaire pour RabbitMQ.
 
 [Relevé HTTP](verification.txt) · [Registre Eureka](https://github.com/saberfilali/JobBoard-AWD/blob/chapter-04/eureka.png)
