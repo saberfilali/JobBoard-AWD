@@ -10,7 +10,7 @@ import com.awd.monolith.candidature.mapper.ApplicationMapper;
 import com.awd.monolith.candidature.repository.ApplicationRepository;
 import com.awd.monolith.common.exception.ConflictException;
 import com.awd.monolith.common.exception.ResourceNotFoundException;
-import com.awd.monolith.job.entity.Job;
+import com.awd.monolith.job.dto.JobResponse;
 import com.awd.monolith.job.service.JobService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,14 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Candidature business logic.
- * <p>
- * In the monolith, the candidate and the job are read with a simple method call
- * (CandidateService / JobService) inside ONE database transaction.
- * After the migration to microservices, these calls become HTTP calls (OpenFeign + Eureka)
- * to the candidat and job services, and there is no shared transaction anymore.
- */
+
 @Service
 @Transactional
 public class ApplicationService {
@@ -33,10 +26,19 @@ public class ApplicationService {
     private final ApplicationRepository applicationRepository;
     private final CandidateService candidateService;
     private final JobService jobService;
+    private final com.awd.monolith.common.PeerApi peer;
+    @org.springframework.beans.factory.annotation.Value("${peer.job:}")
+    private String jobUrl;
+
+    private JobResponse offer(Long id) {
+        return jobUrl.isBlank() ? jobService.findById(id)
+                : peer.get(jobUrl, "/api/jobs/{id}", id, JobResponse.class);
+    }
 
     public ApplicationService(ApplicationRepository applicationRepository,
                               CandidateService candidateService,
-                              JobService jobService) {
+                              JobService jobService, com.awd.monolith.common.PeerApi peer) {
+        this.peer = peer;
         this.applicationRepository = applicationRepository;
         this.candidateService = candidateService;
         this.jobService = jobService;
@@ -49,15 +51,17 @@ public class ApplicationService {
             candidateService.getCandidate(candidateId); // 404 if unknown
         }
         if (jobId != null) {
-            jobService.getJob(jobId); // 404 if unknown
+            offer(jobId); // 404 if unknown
         }
+        var cache = new java.util.HashMap<Long, JobResponse>();
         return applicationRepository.search(candidateId, jobId).stream()
-                .map(ApplicationMapper::toResponse).toList();
+                .map(a -> ApplicationMapper.toResponse(a, cache.computeIfAbsent(a.getJobId(), this::offer))).toList();
     }
 
     @Transactional(readOnly = true)
     public ApplicationResponse findById(Long id) {
-        return ApplicationMapper.toResponse(getApplication(id));
+        Application a = getApplication(id);
+        return ApplicationMapper.toResponse(a, offer(a.getJobId()));
     }
 
     /**
@@ -68,28 +72,28 @@ public class ApplicationService {
      */
     public ApplicationResponse create(ApplicationRequest request) {
         Candidate candidate = candidateService.getCandidate(request.candidateId());
-        Job job = jobService.getJob(request.jobId());
+        JobResponse job = offer(request.jobId());
 
-        if (!job.isAvailable()) {
-            throw new ConflictException("Job " + job.getId() + " is not available anymore");
+        if (!job.available()) {
+            throw new ConflictException("Job " + job.id() + " is not available anymore");
         }
-        if (applicationRepository.existsByCandidateIdAndJobId(candidate.getId(), job.getId())) {
-            throw new ConflictException("Candidate " + candidate.getId() + " already applied to job " + job.getId());
+        if (applicationRepository.existsByCandidateIdAndJobId(candidate.getId(), job.id())) {
+            throw new ConflictException("Candidate " + candidate.getId() + " already applied to job " + job.id());
         }
 
         Application application = new Application();
         application.setCandidate(candidate);
-        application.setJob(job);
+        application.setJobId(job.id());
         application.setMotivation(request.motivation());
         application.setApplicationDate(request.applicationDate() != null ? request.applicationDate() : LocalDate.now());
-        return ApplicationMapper.toResponse(applicationRepository.save(application));
+        return ApplicationMapper.toResponse(applicationRepository.save(application), job);
     }
 
     public ApplicationResponse update(Long id, ApplicationUpdateRequest request) {
         Application application = getApplication(id);
         application.setMotivation(request.motivation());
         application.setApplicationDate(request.applicationDate());
-        return ApplicationMapper.toResponse(application);
+        return ApplicationMapper.toResponse(application, offer(application.getJobId()));
     }
 
     public void delete(Long id) {
