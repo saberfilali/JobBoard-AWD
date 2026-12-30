@@ -19,11 +19,14 @@ public class JobService {
 
     private final JobRepository jobRepository;
     private final CategoryService categoryService;
-    // Monolith coupling: the job module reads the candidature table directly.
+    @org.springframework.beans.factory.annotation.Value("${peer.candidate:}")
+    private String candidateUrl;
+    private final com.awd.monolith.common.PeerApi peer;
     private final ApplicationRepository applicationRepository;
 
-    public JobService(JobRepository jobRepository, CategoryService categoryService,
+    public JobService(com.awd.monolith.common.PeerApi peer, JobRepository jobRepository, CategoryService categoryService,
                       ApplicationRepository applicationRepository) {
+        this.peer = peer;
         this.jobRepository = jobRepository;
         this.categoryService = categoryService;
         this.applicationRepository = applicationRepository;
@@ -64,7 +67,8 @@ public class JobService {
 
     public void delete(Long id) {
         Job job = getJob(id);
-        if (applicationRepository.existsByJobId(id)) {
+        if (candidateUrl.isBlank() ? applicationRepository.existsByJobId(id)
+                : peer.get(candidateUrl, "/internal/jobs/{id}/referenced", id, Boolean.class)) {
             throw new ConflictException("Job " + id + " has applications; delete them first");
         }
         jobRepository.delete(job);
