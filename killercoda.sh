@@ -10,11 +10,7 @@ if [[ ! -f .env.killercoda ]]; then
     printf '%s=%s\n' "$key" "$(openssl rand -hex 24)"
   done > .env.killercoda
 fi
-files=(-f compose.cloud.yml)
-if (( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) < 2600000 )); then
-  files+=(-f compose.small.yml)
-fi
-dc() { docker compose --env-file .env.killercoda -p jobboardlab "${files[@]}" "$@"; }
+dc() { docker compose --env-file .env.killercoda -p "${COMPOSE_PROJECT_NAME:-jobboardlab}" -f compose.cloud.yml "$@"; }
 if [[ ${1:-} == stop ]]; then dc down; exit; fi
 dc config --quiet
 dc pull

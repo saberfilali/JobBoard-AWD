@@ -75,6 +75,10 @@ Dans une session Ubuntu avec Docker Compose v2, Git et OpenSSL :
 git clone --single-branch -b chapter-08 https://github.com/saberfilali/JobBoard-AWD.git jobboard-lab
 cd jobboard-lab
 docker compose version || (apt-get update && apt-get install -y docker-compose-v2)
+# Uniquement sur la VM temporaire Ubuntu de 2 Go avec 1 Go de swap
+free -h
+sysctl -w vm.swappiness=100
+export COMPOSE_PROJECT_NAME=jobboarddemo
 bash killercoda.sh
 ~~~
 
